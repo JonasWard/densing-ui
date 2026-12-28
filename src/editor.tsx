@@ -25,7 +25,3 @@ export const useEditor = () => {
   if (!ctx) throw new Error('useEditor outside EditorContext');
   return ctx;
 };
-
-/** `a` equals `b` or is an ancestor of it in either path grammar (`x.y`, `x[0]`) */
-export const coversPath = (a: string | undefined, b: string) =>
-  !!a && (a === b || b.startsWith(`${a}.`) || b.startsWith(`${a}[`));

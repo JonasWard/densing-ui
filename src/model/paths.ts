@@ -85,3 +85,7 @@ export const childEntries = (field: DenseField, path: NodePath): [NodePath, Dens
       return [];
   }
 };
+
+/** `a` equals `b` or is an ancestor of it in either path grammar (`x.y`, `x[0]`) */
+export const coversPath = (a: string | undefined, b: string) =>
+  !!a && (a === b || b.startsWith(`${a}.`) || b.startsWith(`${a}[`));

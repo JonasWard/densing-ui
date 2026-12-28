@@ -2,12 +2,17 @@
 export const PANELS = ['structure', 'inspector', 'side'] as const;
 export type PanelId = (typeof PANELS)[number];
 
+/** How the bits area draws the encoded data: one run of bits, or blocks nested like the data */
+export const BITS_VIEWS = ['stream', 'nested'] as const;
+export type BitsView = (typeof BITS_VIEWS)[number];
+
 export interface Layout {
   /** relative share of each panel; hidden panels keep theirs so showing them again restores it */
   sizes: Record<PanelId, number>;
   hidden: PanelId[];
   /** height of the bits area in px, `null` for its natural height (capped by CSS) */
   bitsHeight: number | null;
+  bitsView: BitsView;
   /** mobile only: sections that are folded shut */
   closedSections: string[];
 }
@@ -16,6 +21,7 @@ export const DEFAULT_LAYOUT: Layout = {
   sizes: { structure: 0.27, inspector: 0.4, side: 0.33 },
   hidden: [],
   bitsHeight: null,
+  bitsView: 'stream',
   closedSections: []
 };
 
@@ -88,6 +94,7 @@ export const parseLayout = (raw: string | null): Layout => {
     const hidden = Array.isArray(v.hidden) ? PANELS.filter((id) => v.hidden.includes(id)) : [];
     const bitsHeight =
       typeof v.bitsHeight === 'number' && Number.isFinite(v.bitsHeight) && v.bitsHeight > 0 ? v.bitsHeight : null;
+    const bitsView = BITS_VIEWS.find((b) => b === v.bitsView) ?? DEFAULT_LAYOUT.bitsView;
     const closedSections = Array.isArray(v.closedSections)
       ? v.closedSections.filter((s: unknown) => typeof s === 'string')
       : [];
@@ -96,6 +103,7 @@ export const parseLayout = (raw: string | null): Layout => {
       // at least one panel stays visible, whatever was saved
       hidden: hidden.length >= PANELS.length ? [] : hidden,
       bitsHeight,
+      bitsView,
       closedSections
     };
   } catch {

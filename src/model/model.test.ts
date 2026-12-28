@@ -56,6 +56,7 @@ import {
   withVariantTemplates
 } from './templates';
 import { layoutBits, layoutTree, type BitNode } from './ribbon';
+import { blockSummary, blockView, itemTitle, trailTo } from './state-tree';
 
 const evalCode = (code: string): DenseSchema => {
   const body = code
@@ -538,6 +539,129 @@ describe('links', () => {
   });
 });
 
+describe('nested bits', () => {
+  // a small expression language: `any` only says which type follows, like `Any › number › literal`
+  const schema = schemaFromJson({
+    definitions: [{ name: 'Size', presets: { small: { min: 0, max: 7 }, large: { min: 0, max: 255 } } }],
+    templates: [
+      { type: 'union', name: 'any', discriminator: 'type', variants: { number: 1, list: 2 } },
+      { type: 'object', name: 'any number', fields: [{ type: 'reference', name: 'value', ref: 3 }] },
+      {
+        type: 'object',
+        name: 'list',
+        fields: [
+          {
+            type: 'array',
+            name: 'items',
+            minLength: 0,
+            maxLength: 7,
+            items: { type: 'reference', name: 'item', ref: 0 }
+          }
+        ]
+      },
+      { type: 'union', name: 'number', discriminator: 'type', variants: { literal: 4, sum: 5 } },
+      { type: 'object', name: 'literal', fields: [{ type: 'reference_numeric', name: 'value', ref: 'Size' }] },
+      {
+        type: 'object',
+        name: 'sum',
+        fields: [
+          { type: 'reference', name: 'a', ref: 3 },
+          { type: 'reference', name: 'b', ref: 3 }
+        ]
+      }
+    ],
+    fields: [
+      {
+        type: 'array',
+        name: 'cells',
+        minLength: 0,
+        maxLength: 7,
+        items: {
+          type: 'object',
+          name: 'cell',
+          fields: [
+            {
+              type: 'enum_array',
+              name: 'name',
+              enum: { type: 'enum', name: 'char', options: ['a', 'b', 'c'] },
+              minLength: 0,
+              maxLength: 7
+            },
+            { type: 'optional', name: 'note', field: { type: 'int', name: 'note', min: 0, max: 3 } },
+            { type: 'reference', name: 'expr', ref: 0 }
+          ]
+        }
+      }
+    ]
+  } as unknown as DenseSchema);
+  const literal = (value: number) => ({ type: 'literal', value });
+  const number = (value: unknown) => ({ type: 'number', value });
+  const data = {
+    $presets: { Size: 'small' },
+    cells: [
+      { name: ['a', 'b'], note: 2, expr: number(literal(5)) },
+      { name: [], note: null, expr: number({ type: 'sum', a: literal(1), b: literal(2) }) },
+      { name: ['c'], note: null, expr: { type: 'list', items: [number(literal(3)), { type: 'list', items: [] }] } }
+    ]
+  };
+  const tree = layoutTree(schema, data);
+  const at = (path: string) => trailTo(tree, path).at(-1)!;
+  const heading = (path: string) => {
+    const v = blockView(schema, at(path));
+    return [v.crumbs.map((c) => c.text).join(' › '), v.text, v.body.map((n) => n.dataPath)];
+  };
+
+  it('starts with the presets and adds up to the encoded size', () => {
+    expect(tree.children.map((n) => [n.label, n.bits])).toEqual([
+      ['presets', 1],
+      ['cells', encode(schema, data, 'binary').length - 1]
+    ]);
+  });
+
+  it('joins wrappers that hold one value into one heading', () => {
+    expect(heading('cells[0].expr')).toEqual(['number › literal', '5', []]);
+    expect(heading('cells[1].expr')).toEqual([
+      'number › sum',
+      null,
+      ['cells[1].expr.value.a', 'cells[1].expr.value.b']
+    ]);
+    expect(heading('cells[2].expr')).toEqual(['list › ×2', null, ['cells[2].expr.items[0]', 'cells[2].expr.items[1]']]);
+  });
+
+  it('points each part of a heading at the template it comes from', () => {
+    expect(blockView(schema, at('cells[0].expr')).crumbs.map((c) => pathKey(c.node))).toEqual([
+      'templates[1]',
+      'templates[4]'
+    ]);
+    expect(pathKey(at('cells[0].expr').declared)).toBe('fields[0].items.fields[2]');
+  });
+
+  it('writes text, absent and empty values as words', () => {
+    expect(heading('cells[0].name')).toEqual(['', '"ab"', []]);
+    expect(heading('cells[1].name')).toEqual(['', '""', []]);
+    expect(heading('cells[0].note')).toEqual(['', '2', []]);
+    expect(heading('cells[1].note')).toEqual(['', 'none', []]);
+    expect(heading('cells[2].expr.items[1]')).toEqual(['list', 'empty', []]);
+  });
+
+  it('titles items by their name and sums up a folded block', () => {
+    expect([0, 1, 2].map((i) => itemTitle(at(`cells[${i}]`)))).toEqual(['ab', null, 'c']);
+    expect(blockSummary(schema, at('cells[1]'))).toBe(
+      'name: "", note: none, expr: number › sum (a: literal 1, b: literal 2)'
+    );
+    expect(blockSummary(schema, tree)).toMatch(/^presets: \(Size: small\), cells: ×3 \(ab, /);
+  });
+
+  it('zooms to a part, or to what is left around it once it is gone', () => {
+    const labels = (path: string | null) => trailTo(tree, path).map((n) => n.label);
+    expect(labels(null)).toEqual(['state']);
+    expect(labels('cells[1].expr')).toEqual(['state', 'cells', '[1]', 'expr']);
+    expect(labels('cells[1].expr.gone.a')).toEqual(['state', 'cells', '[1]', 'expr']);
+    expect(labels('cells[7].expr')).toEqual(['state', 'cells']);
+    expect(labels('cells[10]')).toEqual(['state', 'cells']);
+  });
+});
+
 describe('panel layout', () => {
   const sum = (l: Layout) => Object.values(visibleSizes(l)).reduce((s, x) => s + (x ?? 0), 0);
 
@@ -579,5 +703,12 @@ describe('panel layout', () => {
     expect(allHidden.hidden).toEqual([]);
     const saved = { ...DEFAULT_LAYOUT, hidden: ['inspector'], bitsHeight: 240, closedSections: ['bits'] };
     expect(parseLayout(JSON.stringify(saved))).toEqual(saved);
+  });
+
+  it('remembers how the bits are drawn; older and unknown values draw the stream', () => {
+    const stored = (bitsView: unknown) => parseLayout(JSON.stringify({ ...DEFAULT_LAYOUT, bitsHeight: 240, bitsView }));
+    expect(stored('nested')).toEqual({ ...DEFAULT_LAYOUT, bitsHeight: 240, bitsView: 'nested' });
+    expect(stored(undefined)).toEqual({ ...DEFAULT_LAYOUT, bitsHeight: 240 });
+    expect(stored('sideways').bitsView).toBe('stream');
   });
 });
