@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { BitRibbon } from './components/BitRibbon';
+import { BitsPanel } from './components/BitsPanel';
 import { ExportPanel } from './components/ExportPanel';
 import { Inspector } from './components/Inspector';
 import { OutlineTree, StructureActions } from './components/OutlineTree';
@@ -181,7 +181,7 @@ const App = () => {
               {linkBanner}
             </header>
             <FoldSection title="Bits" open={sectionOpen('bits')} onToggle={() => toggleFold('bits')}>
-              <BitRibbon />
+              <BitsPanel view={layout.bitsView} onView={(bitsView) => setLayout({ ...layout, bitsView })} />
             </FoldSection>
             {panels.map((p) => (
               <FoldSection
@@ -210,11 +210,11 @@ const App = () => {
               {linkBanner}
             </header>
             <div
-              className={`bits-area ${layout.bitsHeight ? 'sized' : ''}`}
+              className={`bits-area ${layout.bitsHeight ? 'sized' : ''} ${layout.bitsView}-view`}
               ref={bitsArea}
               style={layout.bitsHeight ? { height: layout.bitsHeight } : undefined}
             >
-              <BitRibbon />
+              <BitsPanel view={layout.bitsView} onView={(bitsView) => setLayout({ ...layout, bitsView })} />
             </div>
             <BitsSeparator area={bitsArea} layout={layout} onLayout={setLayout} />
             <PanelLayout panels={panels} layout={layout} onLayout={setLayout} />

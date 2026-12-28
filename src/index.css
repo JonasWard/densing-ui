@@ -385,6 +385,7 @@ select.bare {
   min-height: 0;
   display: grid;
   grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
 }
 .app.desktop .bits-area {
@@ -738,6 +739,179 @@ select.bare {
 .legend-item.k-length .swatch,
 .legend-item.k-tag .swatch {
   background: repeating-linear-gradient(135deg, var(--seg) 0 2px, color-mix(in srgb, var(--seg) 65%, #000) 2px 4px);
+}
+
+/* --- nested bits --- */
+.app.desktop .bits-area.nested-view:not(.sized) {
+  max-height: 45vh;
+}
+.zoom-trail {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.zoom-trail button,
+.nested-root button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.zoom-trail button {
+  color: var(--accent);
+}
+.nested-root,
+.nested-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.nested-block {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  min-width: 0;
+}
+.nested-body {
+  padding: 0 4px 4px 12px;
+}
+.nested-block.lit,
+.nested-leaf.lit {
+  border-color: var(--accent);
+}
+.nested-block.lit > .nested-head,
+.nested-leaf.lit {
+  background: var(--accent-soft);
+  border-radius: 5px;
+}
+.nested-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 3px 6px;
+  line-height: 22px;
+}
+.nested-root .nested-chev {
+  flex: none;
+  width: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.nested-title,
+.nested-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0.45rem;
+  min-width: 0;
+}
+.nested-title {
+  flex: 1;
+}
+.nested-line {
+  padding-left: 10px;
+  line-height: 22px;
+}
+.nested-leaf {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.35rem;
+  min-width: 0;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel-2);
+}
+.nested-block .nested-label {
+  font-weight: 600;
+}
+.nested-block .nested-leaf .nested-label,
+.nested-leaf .nested-label {
+  font-weight: 400;
+  color: var(--muted);
+}
+.nested-crumb {
+  display: flex;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.nested-value {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.nested-value {
+  font-weight: 600;
+}
+.nested-root button.nested-label:hover,
+.nested-root button.nested-tag:hover,
+.nested-root button.selected {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nested-root button.selected {
+  color: var(--accent);
+}
+.nested-bits {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.nested-summary {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nested-bar {
+  flex: none;
+  width: 72px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 2px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.nested-bar > span {
+  display: flex;
+  height: 100%;
+  min-width: 2px;
+}
+.nested-bar i {
+  background: var(--c0);
+}
+.nested-bar i.overhead {
+  background: repeating-linear-gradient(135deg, var(--c0) 0 2px, color-mix(in srgb, var(--c0) 65%, #000) 2px 4px);
+}
+.nested-root .nested-zoom {
+  flex: none;
+  width: 22px;
+  text-align: center;
+  color: var(--muted);
+}
+.nested-root .nested-zoom:hover {
+  color: var(--accent);
+}
+.nested-root button:focus-visible,
+.zoom-trail button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  border-radius: 4px;
+}
+@media (max-width: 720px) {
+  .nested-bar {
+    width: 32px;
+  }
+  .nested-body {
+    padding-left: 6px;
+  }
 }
 
 /* --- tree --- */
