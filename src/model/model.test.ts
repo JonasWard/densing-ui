@@ -55,7 +55,7 @@ import {
   templateUses,
   withVariantTemplates
 } from './templates';
-import { layoutBits } from './ribbon';
+import { layoutBits, layoutTree, type BitNode } from './ribbon';
 
 const evalCode = (code: string): DenseSchema => {
   const body = code
@@ -87,6 +87,22 @@ describe('examples', () => {
       expect(encode(a.schema!, ex.data, 'binary').length).toBe(total);
       // segments are contiguous
       segs.forEach((s, i) => i && expect(s.start).toBe(segs[i - 1].start + segs[i - 1].bits));
+    });
+
+    it(`${ex.id}: every nested part's bits are its own plus its children's`, () => {
+      const a = analyze(ex.schema);
+      const tree = layoutTree(a.schema!, ex.data);
+      const check = (n: BitNode) => {
+        const parts = [...n.segments, ...n.children];
+        expect(parts.reduce((s, x) => s + x.bits, 0)).toBe(n.bits);
+        // parts follow each other without gaps or overlaps
+        parts.reduce((at, x) => (expect(x.start).toBe(at), at + x.bits), n.start);
+        n.children.forEach(check);
+      };
+      check(tree);
+      expect(tree.bits).toBe(encode(a.schema!, ex.data, 'binary').length);
+      const values = layoutBits(a.schema!, ex.data).filter((s) => s.kind === 'value' || s.kind === 'packed');
+      expect(tree.bits - tree.overhead).toBe(values.reduce((s, x) => s + x.bits, 0));
     });
 
     it(`${ex.id}: reconcile keeps valid data untouched`, () => {
